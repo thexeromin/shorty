@@ -185,9 +185,15 @@ importers:
 
   .:
     dependencies:
+      ejs:
+        specifier: ^7.0.2
+        version: 7.0.2
       express:
         specifier: ^5.3.0
         version: 5.3.0(supports-color@5.5.0)
+      nanoid:
+        specifier: ^6.0.2
+        version: 6.0.2
     devDependencies:
       nodemon:
         specifier: ^3.1.14
@@ -274,6 +280,11 @@ packages:
 
   ee-first@1.1.1:
     resolution: {integrity: sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==}
+
+  ejs@7.0.2:
+    resolution: {integrity: sha512-LcDSEP6Oclb9sTiSyG0MpG0RuKvLDRxCOOt+2sIk+kdk1rMkFU8SRnT0qaNt5zvU0LOV1YXXOvIoZL/sKwabvw==}
+    engines: {node: '>=0.12.18'}
+    hasBin: true
 
   encodeurl@2.0.3:
     resolution: {integrity: sha512-mIteYONiEfc4xWf2F1WXovh1c8npzS00vNeiUPdwFF+QlVJni+gNvpQltLMQhob8rew/bWWc/bGTuUr0EUGt0w==}
@@ -417,6 +428,11 @@ packages:
 
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
+
+  nanoid@6.0.2:
+    resolution: {integrity: sha512-hIvVOb9Qr1p/9CNNLOe0OlWvgx/ziTsVwKN/GDSsuArN2K0wDiafP3s0SWmsm7o2BdnyS8Z9Z64NFBUbn6ziBg==}
+    engines: {node: ^22 || ^24 || >=26}
+    hasBin: true
 
   negotiator@1.1.0:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
@@ -643,6 +659,8 @@ snapshots:
 
   ee-first@1.1.1: {}
 
+  ejs@7.0.2: {}
+
   encodeurl@2.0.3: {}
 
   es-define-property@1.0.1: {}
@@ -795,6 +813,8 @@ snapshots:
       brace-expansion: 5.1.6
 
   ms@2.1.3: {}
+
+  nanoid@6.0.2: {}
 
   negotiator@1.1.0:
     dependencies:

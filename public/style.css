@@ -1,0 +1,45 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 1rem;
+    font-family: system-ui, sans-serif;
+}
+
+main {
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+}
+
+h1 {
+    margin-bottom: 1rem;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+textarea {
+    width: 100%;
+    padding: 0.4rem;
+    font-size: 1rem;
+    resize: vertical;
+    min-height: 6rem;
+    max-height: 25rem;
+}
+
+button {
+    padding: 0.4rem 0.8rem;
+}
