@@ -1,0 +1,13 @@
+<%- include('partials/header') %>
+
+<div class="alert alert-danger" role="alert">
+  <h4 class="alert-heading">Oops!</h4>
+
+  <% if (msg) { %>
+    <p><%= msg %></p>
+  <% } %>
+  <hr>
+  <p class="mb-0"><a href="/">Click here</a> to go back to homepage.</p>
+</div>
+
+<%- include('partials/footer') %>

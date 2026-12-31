@@ -7,20 +7,18 @@ export const shortenUrl = (req, res) => {
   const baseUrl = `${req.protocol}://${req.get("host")}`;
 
   if (typeof url !== "string" || !url.trim()) {
-    return res.status(400).json({ msg: "Please specify the url" });
+    return res.render("error", { msg: "Please specify the url" });
   }
 
   let parsed;
   try {
     parsed = new URL(url);
   } catch {
-    return res.status(400).json({ msg: "Invalid url" });
+    return res.render("error", { msg: "Invalid url" });
   }
 
   if (!["http:", "https:"].includes(parsed.protocol)) {
-    return res
-      .status(400)
-      .json({ msg: "Only http and https urls are allowed" });
+    return res.render("error", { msg: "Only http and https urls are allowed" });
   }
 
   // insert in database
@@ -31,20 +29,30 @@ export const shortenUrl = (req, res) => {
   try {
     const shortCode = nanoid(8);
     insert.run(shortCode, parsed.href);
-    res.send(`${baseUrl}/${shortCode}`);
+    res.render("index", {
+      shortUrl: `${baseUrl}/${shortCode}`,
+    });
   } catch (err) {
     console.error(err);
-    // instead of seding json pass error message to a view
-    res.status(500).json({ error: "Failed to create short URL" });
+    res.render("error", { msg: "Failed to create short URL" });
   }
 };
 
-export const routeToOriginalUrl = (req, res) => {
-  let find = db.prepare("SELECT * FROM urls WHERE shortCode = ?")
-  const data = find.get(req.params.id)
+const findByShortCode = db.prepare(
+  "SELECT longUrl FROM urls WHERE shortCode = ?",
+);
 
-  // render view instead of json
-  if (!data) res.status(404).json({ msg: "Not found" });
+export const redirectToOriginalUrl = (req, res) => {
+  try {
+    const url = findByShortCode.get(req.params.id);
 
-  res.redirect(data.longUrl);
+    if (!url) {
+      return res.status(404).render("error", { msg: "The key is not valid" });
+    }
+
+    res.redirect(url.longUrl);
+  } catch (error) {
+    console.error("Redirect failed:", error);
+    res.status(500).render("error", { msg: "Something went wrong" });
+  }
 };
