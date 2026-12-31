@@ -9,6 +9,7 @@ export const RESERVED_CODES = new Set([
   "delete",
   "favicon.ico",
   "health",
+  "links",
   "robots.txt",
   "shorten",
   "status",

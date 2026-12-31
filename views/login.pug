@@ -1,0 +1,26 @@
+extends layout
+
+block content
+  header.page-header
+    h1 Shorty
+    p.text-light
+      a(href="/") Back to Shorty
+
+  article.card
+    header
+      h2 Enter password
+    form(method="post" action="/links/login")
+      fieldset.group
+        input#password(
+          type="password"
+          name="password"
+          placeholder="Admin password"
+          aria-label="Admin password"
+          required
+          autofocus
+        )
+        button(type="submit") Unlock
+      if error
+        div(role="alert" data-variant="error")
+          strong Error
+          |  #{error}

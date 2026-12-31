@@ -1,3 +1,4 @@
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { createRequire } from "node:module";
 import express from "express";
@@ -10,6 +11,7 @@ const projectRoot = path.join(import.meta.dirname, "..");
 
 const CODE_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 const MAX_URL_LENGTH = 2048;
+const SESSION_COOKIE = "shorty_admin";
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -20,13 +22,55 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
  * Build the Express application.
  *
  * @param {import("node:sqlite").DatabaseSync} db
- * @param {{ baseUrl?: string }} [options]
+ * @param {{ baseUrl?: string, adminPassword?: string }} [options]
  */
-export function createApp(db, { baseUrl = "" } = {}) {
+export function createApp(db, { baseUrl = "", adminPassword = "" } = {}) {
   const links = createLinksRepo(db);
   const app = express();
+  const hasPassword = adminPassword.length > 0;
+  const sessionToken = hasPassword
+    ? createHmac("sha256", adminPassword).update("shorty-admin-session").digest("hex")
+    : "";
+
+  const isAuthenticated = (req) => {
+    if (!hasPassword) return false;
+    const cookies = parseCookies(req.headers.cookie);
+    const token = cookies[SESSION_COOKIE];
+    return typeof token === "string" && safeEqual(token, sessionToken);
+  };
+
+  const requireAdmin = (req, res, next) => {
+    if (!hasPassword) {
+      res.status(503).render("error", {
+        status: 503,
+        message: "ADMIN_PASSWORD is not configured on the server.",
+      });
+      return;
+    }
+
+    if (!isAuthenticated(req)) {
+      res.status(401).render("login", { error: null });
+      return;
+    }
+
+    next();
+  };
+
+  const sessionCookieHeader = (req, value, maxAge) => {
+    const secure = req.secure || baseUrl.startsWith("https://");
+    const parts = [
+      `${SESSION_COOKIE}=${value}`,
+      "Path=/",
+      "HttpOnly",
+      "SameSite=Lax",
+    ];
+    if (typeof maxAge === "number") parts.push(`Max-Age=${maxAge}`);
+    if (secure) parts.push("Secure");
+    return parts.join("; ");
+  };
 
   app.disable("x-powered-by");
+  app.set("trust proxy", 1);
   app.set("view engine", "pug");
   app.set("views", path.join(projectRoot, "views"));
 
@@ -51,6 +95,38 @@ export function createApp(db, { baseUrl = "" } = {}) {
     renderIndex(req, res, { created });
   });
 
+  app.get("/links", requireAdmin, (req, res) => {
+    const origin = resolveOrigin(req);
+
+    res.render("links", {
+      links: links.list().map((link) => toView(link, origin)),
+    });
+  });
+
+  app.post("/links/login", (req, res) => {
+    if (!hasPassword) {
+      res.status(503).render("error", {
+        status: 503,
+        message: "ADMIN_PASSWORD is not configured on the server.",
+      });
+      return;
+    }
+
+    const submitted = typeof req.body?.password === "string" ? req.body.password : "";
+    if (!safeEqual(submitted, adminPassword)) {
+      res.status(401).render("login", { error: "Incorrect password." });
+      return;
+    }
+
+    res.setHeader("Set-Cookie", sessionCookieHeader(req, sessionToken));
+    res.redirect(303, "/links");
+  });
+
+  app.post("/links/logout", (req, res) => {
+    res.setHeader("Set-Cookie", sessionCookieHeader(req, "", 0));
+    res.redirect(303, "/links");
+  });
+
   app.post("/shorten", (req, res) => {
     const raw = typeof req.body?.url === "string" ? req.body.url.trim() : "";
     const result = normalizeUrl(raw);
@@ -64,9 +140,9 @@ export function createApp(db, { baseUrl = "" } = {}) {
     res.redirect(303, `/?created=${encodeURIComponent(link.code)}`);
   });
 
-  app.post("/:code/delete", (req, res) => {
+  app.post("/:code/delete", requireAdmin, (req, res) => {
     links.remove(req.params.code);
-    res.redirect(303, "/");
+    res.redirect(303, "/links");
   });
 
   app.get("/:code", (req, res, next) => {
@@ -130,7 +206,6 @@ export function createApp(db, { baseUrl = "" } = {}) {
     const origin = resolveOrigin(req);
 
     res.status(status).render("index", {
-      links: links.list().map((link) => toView(link, origin)),
       created: created ? toView(created, origin) : null,
       error,
       value,
@@ -180,4 +255,38 @@ function normalizeUrl(input) {
 function formatDate(value) {
   const date = new Date(`${value.replace(" ", "T")}Z`);
   return Number.isNaN(date.getTime()) ? value : dateFormatter.format(date);
+}
+
+/**
+ * Parse a Cookie header into a key/value object.
+ *
+ * @param {string | undefined} header
+ * @returns {Record<string, string>}
+ */
+function parseCookies(header) {
+  const cookies = {};
+  if (!header) return cookies;
+
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index === -1) continue;
+    const key = part.slice(0, index).trim();
+    const value = part.slice(index + 1).trim();
+    if (key) cookies[key] = decodeURIComponent(value);
+  }
+
+  return cookies;
+}
+
+/**
+ * Constant-time string comparison.
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
+function safeEqual(a, b) {
+  const hashA = createHash("sha256").update(a).digest();
+  const hashB = createHash("sha256").update(b).digest();
+  return timingSafeEqual(hashA, hashB);
 }

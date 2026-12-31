@@ -1,0 +1,32 @@
+extends layout
+
+block content
+  header.page-header
+    h1 Links
+    p.text-light
+      a(href="/") Back to Shorty
+      |  &middot; 
+      form(method="post" action="/links/logout" style="display:inline")
+        button(type="submit" class="small outline") Log out
+
+  section.link-list
+    if links.length === 0
+      p.text-light No links yet. Shorten your first URL on the homepage.
+    else
+      div.links-head(aria-hidden="true")
+        span Short link
+        span Original URL
+        span Clicks
+        span Created
+        span
+      ul.links
+        each link in links
+          li.link-row
+            a.link-code(href=link.shortUrl target="_blank" rel="noopener noreferrer")= `/${link.code}`
+            a.link-url(href=link.url target="_blank" rel="noopener noreferrer" title=link.url)= link.url
+            div.link-meta
+              span.link-clicks(data-label="Clicks")
+                span.badge= link.clicks
+              time.link-created(datetime=link.created_at data-label="Created")= link.createdLabel
+            form.link-delete(method="post" action=`/${link.code}/delete` data-delete)
+              button(type="submit" data-variant="danger" class="small") Delete

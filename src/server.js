@@ -1,12 +1,14 @@
+import "dotenv/config";
 import { createApp } from "./app.js";
 import { openDb } from "./db.js";
 
 const PORT = Number(process.env.PORT) || 4000;
 const DB_PATH = process.env.DB_PATH || "shorty.db";
 const BASE_URL = process.env.BASE_URL || "";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 
 const db = openDb(DB_PATH);
-const app = createApp(db, { baseUrl: BASE_URL });
+const app = createApp(db, { baseUrl: BASE_URL, adminPassword: ADMIN_PASSWORD });
 
 const server = app.listen(PORT, () => {
   console.log(`Shorty listening on http://localhost:${PORT}`);
